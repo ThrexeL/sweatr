@@ -158,7 +158,7 @@ text-shadow:1px 1px 2px #000;}}
 <h1>🎄 SWEATR 🎄</h1>
 <div class="marquee"><span>🦌 ❄ UGLY SWEATER STYLIST AGENT ⭐ 100% HAND-KNITTED HTML 🎁 ❄ RUNS ON A FLY.IO SPRITE 🔔 {stitch} 🎅 MERRY KITSCH-MAS 🦌 ❄</span></div>
 <div class="front"><div class="stitch">{" ".join(v[:1]) and ""}{rhyme_html}</div>
-<p><button onclick="speak()">🔊 HEAR THE RHYME</button></p></div>
+<p><button id="hear" type="button" onclick="speak()">🔊 HEAR THE RHYME</button></p></div>
 <div class="knit">
 <p><b>Tell Sweatr about your day. It knits you a sweater-worthy rhyme.</b></p>
 <form method="POST" action="/knit">
@@ -169,7 +169,18 @@ text-shadow:1px 1px 2px #000;}}
 </div>
 <script>
 function speak(){{var t={json.dumps(" ".join(v))};var u=new SpeechSynthesisUtterance(t);
-u.rate=.95;u.pitch=1.4;speechSynthesis.speak(u);}}
+u.rate=.95;u.pitch=1.4;u.lang="en-US";
+var b=document.getElementById("hear");
+if(!window.speechSynthesis){{alert("Your browser can't read aloud. Try Chrome or Edge.");return;}}
+var vs=speechSynthesis.getVoices();
+var pick=vs.find(function(x){{return x.localService&&/^en/i.test(x.lang);}})||vs.find(function(x){{return /^en/i.test(x.lang);}});
+if(pick)u.voice=pick;
+u.onstart=function(){{b.textContent="🔊 SINGING...";}};
+u.onend=function(){{b.textContent="🔊 HEAR THE RHYME";}};
+u.onerror=function(e){{b.textContent="🔊 HEAR THE RHYME";if(e.error!=="interrupted"&&e.error!=="canceled")alert("Could not play audio ("+e.error+"). Check your volume or try Chrome.");}};
+window._sweatrU=u;speechSynthesis.cancel();speechSynthesis.resume();
+setTimeout(function(){{speechSynthesis.speak(u);}},60);}}
+if(window.speechSynthesis){{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){{speechSynthesis.getVoices();}};}}
 </script></body></html>"""
 
 
