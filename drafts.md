@@ -1,11 +1,15 @@
-# Sweatr — Hack-mas Entry Drafts
+# Sweatr - Hack-mas entry drafts
 
-## X post (for @ThrexeL, tagging @flydotio)
+## X post (@ThrexeL, tagging @flydotio)
 
-Entered Fly.io Hack-mas with Sweatr — a deliberately tacky ugly-Christmas-sweater stylist agent on a Fly.io Sprite. Tell it your day, get a cheesy rhyme on a blinking Comic Sans sweater page. Gunning for the $1,000 "Ugliest Sweater" award. https://sweatr-caw5u.sprites.app/ @flydotio @ThrexeL #HackMas
+My Hack-mas entry: Sweatr, the ugliest sweater stylist agent 🎄
+
+Tell it about your day, it knits you a cheesy rhyme on a blinking Comic Sans sweater. Rhymes by Gemini through a Sprites connector, running on a @flydotio Sprite.
+
+Try it: https://sweatr-caw5u.sprites.app/
 
 ## Entry form answers
 
-- **Code link:** https://github.com/ThrexeL/sweatr
-- **Demo link:** https://sweatr-caw5u.sprites.app/
-- **What it does:** A deliberately tacky ugly-Christmas-sweater stylist agent: tell Sweatr a line about your day and it knits you a cheesy four-line rhyme on a blinking Comic Sans sweater page. Runs on a Fly.io Sprite; code on GitHub, MIT licensed.
+- Code link: https://github.com/ThrexeL/sweatr
+- Demo link: the X post above
+- What it does: Tell Sweatr a line about your day and it knits you a cheesy four-line rhyme with Gemini (via the Sprites Gemini connector), served on a gloriously ugly Christmas sweater page running on a Fly.io Sprite.

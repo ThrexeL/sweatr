@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sweatr - the ugliest sweater stylist agent. Fly.io Hack-mas entry.
 
-Runs on a Fly.io Sprite. Tries the Sprites OpenRouter connector gateway
+Runs on a Fly.io Sprite. Uses the Sprites Gemini connector gateway
 for model-generated rhymes; the model key never lives on this machine.
 If the connector isnt configured yet, falls back to a local verse that
 still mentions the users input.
@@ -16,11 +16,7 @@ import sys
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MODELS = [
-    "nvidia/llama-3.1-nemotron-70b-instruct:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "deepseek/deepseek-chat-v3-0324:free",
-]
+MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash-lite"]
 
 SYSTEM = (
     "You are Sweatr, a deliberately tacky ugly-Christmas-sweater stylist agent. "
@@ -30,35 +26,28 @@ SYSTEM = (
     "Output ONLY the four lines, no title, no commentary."
 )
 
-FALLBACK_VERSES = [
-    ["Your day was long, your coffee cold,", "but on my chest this tale is told:",
-     "a pixel reindeer tripped on yarn,", "so wear this mess and raise your arm!"],
-]
-
 
 def log(msg):
     print(f"[sweatr] {msg}", file=sys.stderr, flush=True)
 
 
 def find_gateway():
-    """Return the connector gateway URL for OpenRouter, without any key."""
-    url = os.environ.get("OPENROUTER_GATEWAY_URL")
+    """Return the Sprites Gemini connector gateway URL. No API key lives here."""
+    url = os.environ.get("GEMINI_GATEWAY_URL")
     if url:
-        log(f"gateway from env: {url}")
         return url.rstrip("/")
     try:
         out = subprocess.run(
-            ["sprite-env", "connectors", "find", "openrouter"],
+            ["sprite-env", "connectors", "find", "gemini"],
             capture_output=True, text=True, timeout=20,
         ).stdout
-        m = re.search(r"https?://\S+", out)
+        m = re.search(r"http://sprite\.internal/v1/gateway/gemini/[A-Za-z0-9_-]+", out)
         if m:
-            gw = m.group(0).rstrip("/.")
-            log(f"gateway from sprite-env: {gw}")
-            return gw
-        log("sprite-env connectors find openrouter: no match")
+            log(f"gateway from sprite-env: {m.group(0)}")
+            return m.group(0)
+        log("sprite-env connectors find gemini: no match")
     except Exception as e:
-        log(f"sprite-env connectors find openrouter failed: {e}")
+        log(f"sprite-env connectors find gemini failed: {e}")
     return None
 
 
@@ -66,38 +55,32 @@ GATEWAY = find_gateway()
 
 
 def knit_rhyme_via_connector(day_line):
-    """Try the OpenRouter connector gateway. Returns 4 lines or None."""
+    """Ask Gemini through the Fly.io Sprites connector. Returns 4 lines or None."""
     if not GATEWAY:
         log("no gateway configured; skipping connector")
         return None
+    payload = json.dumps({
+        "systemInstruction": {"parts": [{"text": SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text": day_line[:300]}]}],
+        "generationConfig": {"temperature": 1.1, "maxOutputTokens": 200},
+    }).encode()
     for model in MODELS:
-        payload = json.dumps({
-            "model": model,
-            "messages": [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": day_line},
-            ],
-            "max_tokens": 200,
-        }).encode()
         req = urllib.request.Request(
-            GATEWAY + "/chat/completions",
-            data=payload,
-            headers={"Content-Type": "application/json"},
+            f"{GATEWAY}/v1beta/models/{model}:generateContent",
+            data=payload, headers={"Content-Type": "application/json"},
         )
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read())
-            text = data["choices"][0]["message"]["content"].strip()
-            lines = [l.strip() for l in text.splitlines() if l.strip()]
+            parts = data["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts).strip()
+            lines = [l.strip(" *-") for l in text.splitlines() if l.strip()]
             if len(lines) >= 4:
                 log(f"connector rhyme OK via {model}")
                 return lines[:4]
         except Exception as e:
             log(f"connector call failed for {model}: {e}")
-            continue
-    log("connector gateway unreachable for all models")
     return None
-
 
 def local_rhyme(day_line):
     """Generate a cheesy 4-line verse that mentions the users input."""
@@ -124,7 +107,7 @@ PALETTES = [
     ("#ff00ff", "#00ff00"), ("#ff2d00", "#ffff00"), ("#00ffff", "#ff00aa"),
     ("#ffe100", "#00ff66"), ("#ff6600", "#66ffcc"),
 ]
-BG = "??,??,??,??,??,?".split(",")
+BG = "🦌,❄,🎄,⭐,🎁,🔔".split(",")
 
 
 def page(verse=None, day_line=""):
@@ -172,17 +155,17 @@ footer{{text-align:center;color:#fff;font-size:13px;margin:14px;
 text-shadow:1px 1px 2px #000;}}
 </style></head><body>
 <div class="sweater">
-<h1>?? SWEATR ??</h1>
-<div class="marquee"><span>? ? UGLY SWEATER STYLIST AGENT ? 100% HAND-KNITTED HTML ? ? RUNS ON A FLY.IO SPRITE ? {stitch} ? MERRY KITSCH-MAS ? ?</span></div>
+<h1>🎄 SWEATR 🎄</h1>
+<div class="marquee"><span>🦌 ❄ UGLY SWEATER STYLIST AGENT ⭐ 100% HAND-KNITTED HTML 🎁 ❄ RUNS ON A FLY.IO SPRITE 🔔 {stitch} 🎅 MERRY KITSCH-MAS 🦌 ❄</span></div>
 <div class="front"><div class="stitch">{" ".join(v[:1]) and ""}{rhyme_html}</div>
-<p><button onclick="speak()">?? HEAR THE RHYME</button></p></div>
+<p><button onclick="speak()">🔊 HEAR THE RHYME</button></p></div>
 <div class="knit">
 <p><b>Tell Sweatr about your day. It knits you a sweater-worthy rhyme.</b></p>
 <form method="POST" action="/knit">
 <textarea name="day" rows="3" placeholder="e.g. I debugged a printer for six hours and it won">{html.escape(day_line)}</textarea>
-<p><button type="submit">?? KNIT MY SWEATER</button></p>
+<p><button type="submit">🧶 KNIT MY SWEATER</button></p>
 </form></div>
-<footer>Sweatr · a Hack-mas agent on a Fly.io Sprite · model via the Sprites OpenRouter connector (key never on the Sprite)</footer>
+<footer>Sweatr · a Hack-mas agent on a Fly.io Sprite · rhymes by Gemini via the Fly.io Sprites connector (key never on the Sprite)</footer>
 </div>
 <script>
 function speak(){{var t={json.dumps(" ".join(v))};var u=new SpeechSynthesisUtterance(t);
