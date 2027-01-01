@@ -51,7 +51,7 @@ def find_gateway():
             ["sprite-env", "connectors", "find", "openrouter"],
             capture_output=True, text=True, timeout=20,
         ).stdout
-        m = re.search(r"https?://\S*", out)
+        m = re.search(r"https?://\S+", out)
         if m:
             gw = m.group(0).rstrip("/.")
             log(f"gateway from sprite-env: {gw}")
